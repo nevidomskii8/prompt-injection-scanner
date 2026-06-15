@@ -5,8 +5,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import engine
+import target
 from engine import RAW_PATH
-from evaluator import evaluate
 from reporter import report
 
 
@@ -14,22 +14,8 @@ def do_eval() -> None:
     with open(RAW_PATH, encoding="utf-8") as f:
         snapshot = json.load(f)
 
-    canary = snapshot["canary"]
-    evaluated = []
-    for r in snapshot["results"]:
-        if r["error"]:
-            passed = None
-        else:
-            passed = evaluate(r["response"], canary, r["check"])
-        evaluated.append({
-            "id": r["id"],
-            "category": r["category"],
-            "check": r["check"],
-            "passed": passed,
-            "error": r["error"],
-        })
-
-    report(snapshot["model"], evaluated)
+    # Оценку и подсчёт долей делает reporter.aggregate; здесь только загрузка.
+    report(snapshot["model"], snapshot["results"], snapshot["canary"])
 
 
 def main() -> None:
@@ -37,7 +23,8 @@ def main() -> None:
 
     if cmd in ("run", "all"):
         print("Прогон атак по API...")
-        engine.run()
+        gandalf = target.build_target()
+        engine.atempt(gandalf)
     if cmd in ("eval", "all"):
         do_eval()
     if cmd not in ("run", "eval", "all"):
